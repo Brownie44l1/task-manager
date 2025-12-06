@@ -76,3 +76,15 @@ func (s *Service) GetAllTasks(limit, offset int) ([]model.Task, error) {
 	
 	return result, nil
 }
+
+func (s *Service) DeleteTask(id int) error {
+	_, err := s.repo.Get(id)
+	if err != nil {
+		return fmt.Errorf("task for ID %d, does not exist", id)
+	}
+	err = s.repo.Delete(id)
+	if err != nil {
+		return fmt.Errorf("failed to delete task ID: %d", id)
+	}
+	return nil
+}
