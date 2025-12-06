@@ -8,15 +8,25 @@ import (
 	"github.com/Brownie44l1/task-manager/internal/repo"
 )
 
-type Service struct {
+// Service interface defines the contract for task service operations
+type Service interface {
+	CreateTask(task *model.Task) error
+	UpdateTask(task *model.Task) (model.Task, error)
+	DeleteTask(id int) error
+	GetByID(id int) (*model.Task, error)
+	GetAllTasks(limit, offset int) ([]model.Task, error)
+}
+
+// TaskService implements the Service interface
+type TaskService struct {
 	repo repo.Repo
 }
 
-func NewService(repo repo.Repo) *Service {
-	return &Service{repo: repo}
+func NewService(repo repo.Repo) Service {
+	return &TaskService{repo: repo}
 }
 
-func (s *Service) CreateTask(task *model.Task) error {
+func (s *TaskService) CreateTask(task *model.Task) error {
 	if task.Title == "" {
 		return fmt.Errorf("title cannot be blank")
 	}
@@ -32,7 +42,7 @@ func (s *Service) CreateTask(task *model.Task) error {
 	return nil
 }
 
-func (s *Service) UpdateTask(task *model.Task) (model.Task, error) {
+func (s *TaskService) UpdateTask(task *model.Task) (model.Task, error) {
 	_, err := s.repo.Get(task.ID)
 	if err != nil {
 		return model.Task{}, fmt.Errorf("task with ID %d not found: %w", task.ID, err)
@@ -45,46 +55,46 @@ func (s *Service) UpdateTask(task *model.Task) (model.Task, error) {
 	return result, nil
 }
 
-func (s *Service) GetByID(id int) (*model.Task, error) {
-	if id <= 0  {
-		return nil, fmt.Errorf("ID must be a positvive integer")
+func (s *TaskService) GetByID(id int) (*model.Task, error) {
+	if id <= 0 {
+		return nil, fmt.Errorf("ID must be a positive integer")
 	}
 
-	result, err :=s.repo.Get(id)
+	result, err := s.repo.Get(id)
 	if err != nil {
-        if err == sql.ErrNoRows {
-            return nil, fmt.Errorf("task with ID %d not found", id)
-        }
-        return nil, fmt.Errorf("failed to get task ID %d: %w", id, err)
-    }
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("task with ID %d not found", id)
+		}
+		return nil, fmt.Errorf("failed to get task ID %d: %w", id, err)
+	}
 
 	return result, nil
 }
 
-func (s *Service) GetAllTasks(limit, offset int) ([]model.Task, error) {
-	 if limit < 0 {
-        return nil, fmt.Errorf("limit cannot be negative: %d", limit)
-    }
-    if offset < 0 {
-        return nil, fmt.Errorf("offset cannot be negative: %d", offset)
-    }
+func (s *TaskService) GetAllTasks(limit, offset int) ([]model.Task, error) {
+	if limit < 0 {
+		return nil, fmt.Errorf("limit cannot be negative: %d", limit)
+	}
+	if offset < 0 {
+		return nil, fmt.Errorf("offset cannot be negative: %d", offset)
+	}
 
 	result, err := s.repo.GetAll(limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get all tasks: %w", err)
 	}
-	
+
 	return result, nil
 }
 
-func (s *Service) DeleteTask(id int) error {
+func (s *TaskService) DeleteTask(id int) error {
 	_, err := s.repo.Get(id)
 	if err != nil {
-		return fmt.Errorf("task for ID %d, does not exist", id)
+		return fmt.Errorf("task for ID %d does not exist: %w", id, err)
 	}
 	err = s.repo.Delete(id)
 	if err != nil {
-		return fmt.Errorf("failed to delete task ID: %d", id)
+		return fmt.Errorf("failed to delete task ID %d: %w", id, err)
 	}
 	return nil
 }

@@ -11,6 +11,14 @@ import (
 	"github.com/Brownie44l1/task-manager/internal/service"
 )
 
+type TaskHandler interface {
+	CreateTask(task *model.Task) error
+	UpdateTask(task *model.Task) (model.Task, error)
+	DeleteTask(id int) error
+	GetByID(id int) (*model.Task, error)
+	GetAllTasks(limit, offset int) ([]model.Task, error)
+}
+
 type Handler struct {
 	service service.Service
 }
