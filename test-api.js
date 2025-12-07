@@ -1,4 +1,4 @@
-const http = require('http');
+import { request as _request } from 'http';
 
 // Simple request helper
 async function req(method, path, body = null) {
@@ -11,7 +11,7 @@ async function req(method, path, body = null) {
       headers: { 'Content-Type': 'application/json' }
     };
 
-    const request = http.request(options, (res) => {
+    const request = _request(options, (res) => {
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
