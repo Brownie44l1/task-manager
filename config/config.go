@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/jmoiron/sqlx"
+	_ "github.com/lib/pq"
 	"github.com/joho/godotenv"
 )
 
