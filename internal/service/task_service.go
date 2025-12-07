@@ -43,8 +43,15 @@ func (s *TaskService) CreateTask(task *model.Task) error {
 }
 
 func (s *TaskService) UpdateTask(task *model.Task) (model.Task, error) {
+	if task.Title == "" {
+		return model.Task{}, fmt.Errorf("title cannot be blank")
+	}
+
 	_, err := s.repo.Get(task.ID)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return model.Task{}, fmt.Errorf("task with ID %d not found", task.ID)
+		}
 		return model.Task{}, fmt.Errorf("task with ID %d not found: %w", task.ID, err)
 	}
 
@@ -90,6 +97,9 @@ func (s *TaskService) GetAllTasks(limit, offset int) ([]model.Task, error) {
 func (s *TaskService) DeleteTask(id int) error {
 	_, err := s.repo.Get(id)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("task for ID %d does not exist", id)
+		}
 		return fmt.Errorf("task for ID %d does not exist: %w", id, err)
 	}
 	err = s.repo.Delete(id)

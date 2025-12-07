@@ -28,15 +28,15 @@ func NewHandler(service service.Service) *Handler {
 }
 
 type CreateTaskRequest struct {
-	Title   string `json:"title"`
+	Title       string `json:"title"`
 	Description string `json:"description"`
-	Status string `json:"status"`
+	Status      string `json:"status"`
 }
 
 type UpdateTaskRequest struct {
-	Title   string `json:"title"`
+	Title       string `json:"title"`
 	Description string `json:"description"`
-	Status string `json:"status"`
+	Status      string `json:"status"`
 }
 
 func (h *Handler) CreateTask(w http.ResponseWriter, r *http.Request) {
@@ -56,10 +56,15 @@ func (h *Handler) CreateTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.Description == "" {
+		respondWithError(w, http.StatusBadRequest, "Description is required")
+		return
+	}
+
 	task := &model.Task{
-		Title: req.Title,
+		Title:       req.Title,
 		Description: req.Description,
-		Status: req.Status,
+		Status:      req.Status,
 	}
 
 	if err := h.service.CreateTask(task); err != nil {
@@ -77,34 +82,44 @@ func (h *Handler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req UpdateTaskRequest 
+	// Extract task ID from URL
+	path := strings.TrimPrefix(r.URL.Path, "/tasks/")
+	idStr := strings.Split(path, "/")[0]
+	taskID, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, "Invalid task ID")
+		return
+	}
+
+	var req UpdateTaskRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondWithError(w, http.StatusBadRequest, "invalid request body")
+		respondWithError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 
 	if req.Title == "" {
-		respondWithError(w, http.StatusBadRequest, "invalid request body")
+		respondWithError(w, http.StatusBadRequest, "Title is required")
 		return
 	}
 
 	task := &model.Task{
-		Title: req.Title,
+		ID:          int(taskID),
+		Title:       req.Title,
 		Description: req.Description,
-		Status: req.Status,
+		Status:      req.Status,
 	}
 
-	result, err := h.service.UpdateTask(task);
+	result, err := h.service.UpdateTask(task)
 	if err != nil {
-		if strings.Contains(err.Error(), "no rows") {
-            respondWithError(w, http.StatusNotFound, "Task not found")
-            return
-        }
-        respondWithError(w, http.StatusInternalServerError, err.Error())
-        return
+		if strings.Contains(err.Error(), "not found") {
+			respondWithError(w, http.StatusNotFound, "Task not found")
+			return
+		}
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
 	}
 
-	respondWithJSON(w, http.StatusCreated, result)
+	respondWithJSON(w, http.StatusOK, result)
 }
 
 func (h *Handler) GetTaskByID(w http.ResponseWriter, r *http.Request) {
@@ -114,21 +129,25 @@ func (h *Handler) GetTaskByID(w http.ResponseWriter, r *http.Request) {
 	}
 
 	path := strings.TrimPrefix(r.URL.Path, "/tasks/")
-    idStr := strings.Split(path, "/")[0]
-    taskID, err := strconv.ParseInt(idStr, 10, 64)
-    if err != nil {
-        respondWithError(w, http.StatusBadRequest, "Invalid task ID")
-        return
-    }
-
-	result, err := h.service.GetByID(int(taskID));
+	idStr := strings.Split(path, "/")[0]
+	taskID, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		log.Printf("Error Geting Task: %v", err)
+		respondWithError(w, http.StatusBadRequest, "Invalid task ID")
+		return
+	}
+
+	result, err := h.service.GetByID(int(taskID))
+	if err != nil {
+		if strings.Contains(err.Error(), "not found") {
+			respondWithError(w, http.StatusNotFound, "Task not found")
+			return
+		}
+		log.Printf("Error getting Task: %v", err)
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
-	respondWithJSON(w, http.StatusCreated, result)
+	respondWithJSON(w, http.StatusOK, result)
 }
 
 func (h *Handler) GetAllTask(w http.ResponseWriter, r *http.Request) {
@@ -160,14 +179,14 @@ func (h *Handler) GetAllTask(w http.ResponseWriter, r *http.Request) {
 		offset = parsedOffset
 	}
 
-	result, err := h.service.GetAllTasks(int(limit), int(offset));
+	result, err := h.service.GetAllTasks(int(limit), int(offset))
 	if err != nil {
-		log.Printf("Error Geting Task: %v", err)
+		log.Printf("Error getting tasks: %v", err)
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
-	respondWithJSON(w, http.StatusCreated, result)
+	respondWithJSON(w, http.StatusOK, result)
 }
 
 func (h *Handler) DeleteTask(w http.ResponseWriter, r *http.Request) {
@@ -177,19 +196,23 @@ func (h *Handler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 	}
 
 	path := strings.TrimPrefix(r.URL.Path, "/tasks/")
-    idStr := strings.Split(path, "/")[0]
-    taskID, err := strconv.ParseInt(idStr, 10, 64)
-    if err != nil {
-        respondWithError(w, http.StatusBadRequest, "Invalid task ID")
-        return
-    }
-
-	err = h.service.DeleteTask(int(taskID));
+	idStr := strings.Split(path, "/")[0]
+	taskID, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		log.Printf("Error Geting Task: %v", err)
+		respondWithError(w, http.StatusBadRequest, "Invalid task ID")
+		return
+	}
+
+	err = h.service.DeleteTask(int(taskID))
+	if err != nil {
+		if strings.Contains(err.Error(), "does not exist") {
+			respondWithError(w, http.StatusNotFound, "Task not found")
+			return
+		}
+		log.Printf("Error deleting Task: %v", err)
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
-	respondWithJSON(w, http.StatusCreated,  map[string]string{"message": "Task deleted successfully"})
+	w.WriteHeader(http.StatusNoContent)
 }
