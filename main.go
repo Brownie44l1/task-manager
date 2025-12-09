@@ -8,16 +8,16 @@ import (
 )
 
 type Task struct {
-	ID int `json:"id"`
+	ID          int    `json:"id"`
 	Description string `json:"description"`
-	Done bool `json:"done"`
+	Done        bool   `json:"done"`
 }
 
-func loadTodos() ([]Task, error ) {
+func loadTodos() ([]Task, error) {
 	file, err := os.ReadFile("tasks.json")
 	if err != nil {
 		fmt.Println("file not found")
-		return []Task{}, err 
+		return []Task{}, err
 	}
 
 	var tasks []Task
@@ -35,7 +35,7 @@ func saveTodos(tasks []Task) error {
 	defer file.Close()
 
 	encoder := json.NewEncoder(file)
-	encoder.SetIndent("","	")
+	encoder.SetIndent("", "	")
 	if err = encoder.Encode(tasks); err != nil {
 		return fmt.Errorf("failed to encode json: %w", err)
 	}
@@ -43,9 +43,9 @@ func saveTodos(tasks []Task) error {
 }
 
 func printTodos() {
-	tasks, err := loadTodos(); 
+	tasks, err := loadTodos()
 	if err != nil {
-		fmt.Println(err) 
+		fmt.Println(err)
 	}
 	for i, v := range tasks {
 		if tasks[i].Done {
@@ -56,7 +56,7 @@ func printTodos() {
 	}
 }
 
-func getTasksIDFromArgs() (int, error){
+func getTasksIDFromArgs() (int, error) {
 	if len(os.Args) < 3 {
 		fmt.Println("usage: go run main.go <command> <id>")
 		return 0, fmt.Errorf("Try again")
@@ -67,7 +67,7 @@ func getTasksIDFromArgs() (int, error){
 	if err != nil {
 		fmt.Printf("invalid ID '%s': must be a number", id)
 	}
-	return num, nil 
+	return num, nil
 }
 
 func completeTodos() {
@@ -78,7 +78,7 @@ func completeTodos() {
 
 	tasks, err := loadTodos()
 	if err != nil {
-		fmt.Println(err) 
+		fmt.Println(err)
 	}
 
 	found := false
@@ -108,7 +108,7 @@ func deleteTodos() {
 
 	tasks, err := loadTodos()
 	if err != nil {
-		fmt.Println(err) 
+		fmt.Println(err)
 	}
 
 	found := false
@@ -117,8 +117,8 @@ func deleteTodos() {
 			tasks = append(tasks[:i], tasks[i+1:]...)
 			fmt.Printf("Task %d has been successfully delected\n", num)
 			found = true
-			break	
-		}	
+			break
+		}
 	}
 	if !found {
 		fmt.Printf("Task %d not found\n", num)
@@ -130,13 +130,13 @@ func deleteTodos() {
 }
 
 func getNextID(tasks []Task) int {
-    maxID := 0
-    for _, task := range tasks {
-        if task.ID > maxID {
-            maxID = task.ID
-        }
-    }
-    return maxID + 1
+	maxID := 0
+	for _, task := range tasks {
+		if task.ID > maxID {
+			maxID = task.ID
+		}
+	}
+	return maxID + 1
 }
 
 func addTodos() {
@@ -147,15 +147,15 @@ func addTodos() {
 
 	tasks, err := loadTodos()
 	if err != nil {
-		fmt.Println(err) 
+		fmt.Println(err)
 	}
 
 	id := getNextID(tasks)
 
-	newTask := Task {
-		ID: id,
+	newTask := Task{
+		ID:          id,
 		Description: description,
-		Done: false,
+		Done:        false,
 	}
 
 	tasks = append(tasks, newTask)

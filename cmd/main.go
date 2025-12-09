@@ -12,13 +12,13 @@ import (
 
 func main() {
 	cfg := config.Load()
-	
-	// Get the database connection from config
-	db := cfg.GetDB()
-	defer db.Close()
-	
-	// Create repository with the database connection
-	repository := repo.NewRepo(db)
+	log.Printf("Starting server with %s storage...", cfg.StorageType)
+
+    // Initialize repository based on config
+    repository, err := repo.NewRepository(cfg)
+    if err != nil {
+        log.Fatalf("Failed to initialize repository: %v", err)
+    }
 	
 	// Create service with the repository
 	svc := service.NewService(repository)

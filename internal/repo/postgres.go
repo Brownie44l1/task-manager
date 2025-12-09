@@ -7,21 +7,11 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-// Repo interface defines the contract for task repository operations
-type Repo interface {
-	Create(task *model.Task) error
-	Update(task *model.Task) (model.Task, error)
-	Delete(id int) error
-	Get(id int) (*model.Task, error)
-	GetAll(limit, offset int) ([]model.Task, error)
-}
-
-// TaskRepo implements the Repo interface
 type TaskRepo struct {
 	db *sqlx.DB
 }
 
-func NewRepo(db *sqlx.DB) Repo {
+func NewPostgresRepo(db *sqlx.DB) Repo {
 	return &TaskRepo{db: db}
 }
 
