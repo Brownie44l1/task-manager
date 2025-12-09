@@ -35,10 +35,10 @@ func NewRepository(cfg *config.Config) (Repo, error) {
 		if err != nil {
 			return nil, fmt.Errorf("mysql connection failed: %w", err)
 		}
-		return NewMySQLRepo(db), nil
+		return NewMySQLRepo(db), nil */
 
 	case "memory":
-		return NewMemoryRepo(), nil */
+		return NewMemoryRepo(), nil
 
 	default:
 		return nil, fmt.Errorf("unknown storage type: %s", cfg.StorageType)

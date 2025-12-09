@@ -15,7 +15,7 @@ type Config struct {
 
 func Load() *Config {
 	return &Config{
-		StorageType: getEnv("STORAGE_TYPE", "file"),
+		StorageType: getEnv("STORAGE_TYPE", "memory"),
 		DatabaseURL: getEnv("DATABASE_URL", ""),
 		MySQLURL:    getEnv("MYSQL_URL", ""),
 		FilePath:    getEnv("FILE_PATH", "./data/tasks.json"),
